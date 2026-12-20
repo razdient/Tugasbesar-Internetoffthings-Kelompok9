@@ -11,6 +11,9 @@ class SensorReading extends Model
         'device_id',
         'pitch',
         'roll',
+        'tilt',
+        'direction',
+        'hold',
         'status',
         'recorded_at',
     ];
@@ -20,6 +23,8 @@ class SensorReading extends Model
         return [
             'pitch' => 'float',
             'roll' => 'float',
+            'tilt' => 'float',
+            'hold' => 'float',
             'recorded_at' => 'datetime',
         ];
     }

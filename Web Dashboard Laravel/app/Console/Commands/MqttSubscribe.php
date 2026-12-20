@@ -11,6 +11,7 @@ use App\Models\Device;
 use App\Models\SensorReading;
 use App\Models\PostureEvent;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 #[Signature('mqtt:subscribe')]
 #[Description('Menerima data sensor dari MQTT Broker')]
@@ -82,8 +83,29 @@ class MqttSubscribe extends Command
                     // Petakan status dari firmware ke enum status Laravel
                     // "Normal" -> "normal", "Membungkuk" -> "warning"
                     $statusKey = strtolower(trim($data->status));
+
+                    // Status sementara (kalibrasi/orientasi): tidak masuk riwayat, hanya ditampilkan di dashboard
+                    $busyMap = [
+                        'orientasi 1/2' => 'orientation_1',
+                        'orientasi 2/2' => 'orientation_2',
+                        'kalibrasi' => 'calibration',
+                    ];
+
+                    if (isset($busyMap[$statusKey])) {
+                        Cache::put("device_busy:{$device->id}", [
+                            'mode' => $busyMap[$statusKey],
+                            'progress' => is_numeric($data->hold ?? null) ? (float) $data->hold : 0.0,
+                            'angle' => (float) $data->sudut,
+                        ], now()->addSeconds(5));
+
+                        $device->update(['last_seen_at' => now()]);
+                        return;
+                    }
+
+                    // "Normal" -> normal, "Mulai Membungkuk" -> starting (timer berjalan), "Membungkuk" -> warning (alarm)
                     $statusMap = [
                         'normal' => 'normal',
+                        'mulai membungkuk' => 'starting',
                         'membungkuk' => 'warning',
                     ];
                     $status = $statusMap[$statusKey] ?? null;
@@ -99,8 +121,13 @@ class MqttSubscribe extends Command
                     // Simpan pembacaan sensor
                     SensorReading::create([
                         'device_id' => $device->id,
-                        'pitch' => $angle,
-                        'roll' => 0.0,
+                        // Pitch = depan(+)/belakang(-), roll = kanan(+)/kiri(-).
+                        // Jika firmware lama hanya mengirim 'sudut', pakai sudut itu sebagai pitch.
+                        'pitch' => is_numeric($data->pitch ?? null) ? (float) $data->pitch : $angle,
+                        'roll' => is_numeric($data->roll ?? null) ? (float) $data->roll : 0.0,
+                        'tilt' => $angle,
+                        'direction' => (isset($data->arah) && is_string($data->arah)) ? mb_substr(trim($data->arah), 0, 30) : null,
+                        'hold' => is_numeric($data->hold ?? null) ? (float) $data->hold : null,
                         'status' => $status,
                         'recorded_at' => now(),
                     ]);
@@ -131,15 +158,12 @@ class MqttSubscribe extends Command
                     !$data ||
                     !isset(
                         $data->device_id,
-                        $data->timestamp,
                         $data->angle,
                         $data->direction,
                         $data->duration
                     ) ||
                     !is_string($data->device_id) ||
-                    !is_string($data->timestamp) ||
                     trim($data->device_id) === '' ||
-                    trim($data->timestamp) === '' ||
                     !is_numeric($data->angle) ||
                     !is_numeric($data->duration) ||
                     !is_string($data->direction) ||
@@ -168,7 +192,10 @@ class MqttSubscribe extends Command
                     }
                     
                     // Periksa dan ubah timestamp
-                    $startedAt = Carbon::parse($data->timestamp);
+                    // timestamp opsional: ESP32 tidak punya jam. Bila tidak ada, waktu mulai = sekarang - durasi.
+                    $startedAt = (isset($data->timestamp) && is_string($data->timestamp) && trim($data->timestamp) !== '')
+                        ? Carbon::parse($data->timestamp)
+                        : now()->subSeconds((int) $data->duration);
 
                     // Simpan kejadian membungkuk
                     PostureEvent::create([

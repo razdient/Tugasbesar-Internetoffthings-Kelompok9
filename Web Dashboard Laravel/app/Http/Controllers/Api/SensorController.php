@@ -122,9 +122,9 @@ class SensorController extends Controller
     {
         // Validasi perintah yang diperbolehkan
         $validated = $request->validate([
-            'command' => 'required|in:set_threshold,calibrate,test_buzzer',
-            'angle' => 'required_if:command,set_threshold|numeric|min:1|max:90',
-            'duration' => 'required_if:command,set_threshold|integer|min:1|max:120',
+            'command' => 'required|in:set_threshold,calibrate,test_buzzer,orientation,mute,unmute',
+            'angle' => 'required_if:command,set_threshold|numeric|min:10|max:40',   // sama dengan batas firmware
+            'duration' => 'required_if:command,set_threshold|integer|min:3|max:120',
         ]);
 
         // Pastikan perangkat milik pengguna yang sedang login
@@ -168,6 +168,14 @@ class SensorController extends Controller
 
             // Putuskan koneksi MQTT
             $client->disconnect();
+
+            // Samakan pengaturan di database dengan yang dikirim ke perangkat
+            if ($validated['command'] === 'set_threshold') {
+                $device->update([
+                    'angle_threshold' => $validated['angle'],
+                    'duration_threshold' => $validated['duration'],
+                ]);
+            }
 
             // Berikan respons berhasil
             return response()->json([

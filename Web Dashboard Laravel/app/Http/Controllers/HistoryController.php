@@ -94,6 +94,9 @@ public function export(Request $request)
             'Waktu',
             'Pitch',
             'Roll',
+            'Sudut',
+            'Arah',
+            'Timer (detik)',
             'Status'
         ], ';');
 
@@ -104,6 +107,9 @@ public function export(Request $request)
                     $reading->recorded_at,
                     $reading->pitch,
                     $reading->roll,
+                    $reading->tilt,
+                    $reading->direction,
+                    $reading->hold,
                     $reading->status,
                 ], ';');
             }

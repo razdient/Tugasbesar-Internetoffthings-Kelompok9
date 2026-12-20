@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -72,6 +73,23 @@ class DashboardController extends Controller
             'online' => (bool) $isOnline,
             'latest' => $latest,
             'events' => $events,
+            'angle_threshold' => (float) $device->angle_threshold,
+            'duration_threshold' => (int) $device->duration_threshold,
+            // Status sementara saat kalibrasi/orientasi (diisi oleh mqtt:subscribe, kedaluwarsa 5 detik)
+            'busy' => Cache::get("device_busy:{$device->id}"),
         ]);
+    }
+
+    // Tombol kontrol di dashboard (memakai sesi login, bukan token API)
+    public function command(Request $request)
+    {
+        $device = $request->user()->devices()->first();
+
+        if (!$device) {
+            return response()->json(['sukses' => false, 'pesan' => 'Belum ada perangkat.'], 404);
+        }
+
+        return app(\App\Http\Controllers\Api\SensorController::class)
+            ->command($request, $device->id);
     }
 }
