@@ -26,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/data', [DashboardController::class, 'data'])
     ->name('dashboard.data');
 
+    Route::post('/dashboard/command', [DashboardController::class, 'command'])
+    ->name('dashboard.command');
+
     Route::get('/riwayat', [HistoryController::class, 'index'])
     ->name('history');
     

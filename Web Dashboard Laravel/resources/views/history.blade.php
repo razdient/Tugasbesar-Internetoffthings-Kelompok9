@@ -70,6 +70,8 @@
                         <th class="py-3 pr-4 font-semibold">Waktu</th>
                         <th class="py-3 pr-4 font-semibold">Pitch</th>
                         <th class="py-3 pr-4 font-semibold">Roll</th>
+                        <th class="py-3 pr-4 font-semibold">Sudut</th>
+                        <th class="py-3 pr-4 font-semibold">Arah</th>
                         <th class="py-3 font-semibold">Status</th>
                     </tr>
                 </thead>
@@ -83,20 +85,24 @@
                                 </td>
                                 <td class="py-3 pr-4 font-medium text-slate-900 dark:text-white">{{ $reading->pitch }}°</td>
                                 <td class="py-3 pr-4 font-medium text-slate-900 dark:text-white">{{ $reading->roll }}°</td>
+                                <td class="py-3 pr-4 font-medium text-slate-900 dark:text-white">{{ $reading->tilt !== null ? $reading->tilt . '°' : '—' }}</td>
+                                <td class="py-3 pr-4 text-slate-600 dark:text-slate-300">{{ $reading->direction ? ucfirst($reading->direction) : '—' }}</td>
                                 <td class="py-3">
                                     @if($reading->status === 'normal')
                                         <span class="badge bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Normal</span>
+                                    @elseif($reading->status === 'starting')
+                                        <span class="badge bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Mulai Membungkuk</span>
                                     @elseif($reading->status === 'warning')
-                                        <span class="badge bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Warning</span>
+                                        <span class="badge bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">Membungkuk</span>
                                     @else
-                                        <span class="badge bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">Bad</span>
+                                        <span class="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ $reading->status }}</span>
                                     @endif
                                 </td>
                             </tr>
                         @endforeach
                     @else
                         <tr>
-                            <td colspan="5" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada data pembacaan sensor.</td>
+                            <td colspan="7" class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada data pembacaan sensor.</td>
                         </tr>
                     @endif
                 </tbody>
